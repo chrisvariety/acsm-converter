@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}ACSM Converter{% endblock %}</title>
-  <link rel="icon" href="{{ static_url('favicon.ico') }}" sizes="16x16 32x32">
+  <link rel="icon" href="{{ static_url('favicon.ico') }}" sizes="16x16 32x32 48x48">
   <link rel="apple-touch-icon" href="{{ static_url('apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ static_url('style.css') }}">
   <script>
@@ -23,7 +23,10 @@
   </script>
 </head>
 <body>
-  <h1><a href="/"><img class="title-art" src="{{ static_url('title.svg') }}" alt="ACSM Converter" width="276" height="32"></a></h1>
+  <h1><a href="/">
+    {#- Open book, the same path as the favicon (scripts/make_icons.py). -#}
+    <svg class="logo-mark" viewBox="4 6 24 21" aria-hidden="true" focusable="false"><path d="M16 10.5C13.5 8.6 10 8 5.5 8.4v14.4c4.5-.4 8 .2 10.5 2.1 2.5-1.9 6-2.5 10.5-2.1V8.4C22 8 18.5 8.6 16 10.5zM16 10.5v14.4"/></svg>
+    ACSM Converter</a></h1>
   <p class="subtitle">Turn your ACSM files into readable EPUBs and PDFs, right in the browser.</p>
 
   {% block content %}{% endblock %}

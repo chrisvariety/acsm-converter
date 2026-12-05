@@ -53,7 +53,7 @@ _STATIC_TYPES = {".css": "text/css; charset=utf-8",
                  ".txt": "text/plain; charset=utf-8",
                  ".ico": "image/x-icon",
                  ".png": "image/png",
-                 ".svg": "image/svg+xml",
+                 ".woff2": "font/woff2",
                  # pdf_decrypt.wasm, built by the Dockerfile's wasm stage. The
                  # type matters: browsers refuse to stream-compile anything else.
                  ".wasm": "application/wasm"}
@@ -65,7 +65,7 @@ for _name in sorted(os.listdir(os.path.join(_HERE, "static"))):
             STATIC_FILES["/static/" + _name] = (_f.read(), _type)
 # Well-known files crawlers look for at the site root (robots.txt, and
 # llms.txt per https://llmstxt.org), and the icons browsers request there
-# whatever the page links (static/ icons come from scripts/make_pixel_art.py).
+# whatever the page links (static/ icons come from scripts/make_icons.py).
 for _name in ("robots.txt", "llms.txt", "favicon.ico", "apple-touch-icon.png"):
     STATIC_FILES["/" + _name] = STATIC_FILES["/static/" + _name]
 STATIC_FILES["/apple-touch-icon-precomposed.png"] = STATIC_FILES["/static/apple-touch-icon.png"]
@@ -1364,9 +1364,8 @@ class ConvertHandler(BaseHTTPRequestHandler):
         if path == "/":
             stats = conversion_stats()
             self._page(200, "index.html", counter=stats and {
-                # Zero-padded like an old hit counter, one cell per digit.
-                "digits": f"{stats['count']:07d}",
                 "count": stats["count"],
+                "display": f"{stats['count']:,}",  # 12,480
                 "ago": _time_ago(max(0, time.time() - stats["last_at"])),
             })
             return
