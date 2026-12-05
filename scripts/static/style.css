@@ -12,6 +12,9 @@ html[data-os="android"] .os-desktop { display: none; }
 
 h1 { font-size: 1.75rem; margin-bottom: 0.25rem; }
 h1 a { color: inherit; text-decoration: none; }
+/* The title as pixel art, like the hit counter (.odometer, below):
+   static/title.svg, from scripts/make_pixel_art.py. */
+h1 .title-art { display: block; width: min(100%, 26rem); height: auto; margin-bottom: 0.6rem; }
 .subtitle { color: #333; font-size: 1.05rem; margin-top: 0; }
 
 .steps { display: flex; gap: 1.5rem; margin: 2.5rem 0; }
@@ -75,9 +78,14 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .log-toggle:hover { background: #333; }
 .log-output { margin-top: 0.75rem; background: #1a1a2e; color: #e0e0e0; padding: 0.75rem 1rem; border-radius: 4px; font-size: 0.8rem; line-height: 1.4; white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow-y: auto; }
 
-/* Index page counter, in the style of a 1990s hit counter. */
-.hit-counter { margin-top: 3rem; padding: 1.25rem 1rem; text-align: center; color: #333; line-height: 2.2; }.odometer { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0.4rem; background: #000; border: 2px outset #888; vertical-align: middle; line-height: 1; }
-.odometer span { display: inline-block; width: 0.9em; padding: 0.15em 0; background: #111; color: #3f3; font-family: "Courier New", Courier, monospace; font-weight: bold; font-size: 1.3rem; text-align: center; text-shadow: 0 0 4px #3f3; }
+/* Index page counter, in the style of a 1990s hit counter: pixel-art digits
+   (static/digit-N.svg, from scripts/make_pixel_art.py) on a panel like the
+   title's. --u is one unit of those SVGs (half a glyph pixel); gap, padding
+   and radius match GAP, PAD and RADIUS there, less the 1u glow margin each
+   digit carries. */
+.hit-counter { margin-top: 3rem; padding: 1.25rem 1rem; text-align: center; color: #333; line-height: 2.2; }
+.odometer { --u: 0.075rem; display: inline-flex; gap: calc(2 * var(--u)); padding: calc(5 * var(--u)); margin: 0 0.4rem; background: #111; border-radius: calc(6 * var(--u)); vertical-align: middle; line-height: 0; }
+.odometer img { display: block; width: calc(18 * var(--u)); height: calc(22 * var(--u)); }
 .last-seen { display: block; font-size: 0.95rem; font-style: italic; line-height: 1.4; margin-top: 0.25rem; }
 
 .footer { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #eee; text-align: center; }

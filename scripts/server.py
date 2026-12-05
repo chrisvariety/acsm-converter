@@ -51,6 +51,9 @@ TEMPLATES = jinja2.Environment(
 _STATIC_TYPES = {".css": "text/css; charset=utf-8",
                  ".js": "text/javascript; charset=utf-8",
                  ".txt": "text/plain; charset=utf-8",
+                 ".ico": "image/x-icon",
+                 ".png": "image/png",
+                 ".svg": "image/svg+xml",
                  # pdf_decrypt.wasm, built by the Dockerfile's wasm stage. The
                  # type matters: browsers refuse to stream-compile anything else.
                  ".wasm": "application/wasm"}
@@ -61,9 +64,11 @@ for _name in sorted(os.listdir(os.path.join(_HERE, "static"))):
         with open(os.path.join(_HERE, "static", _name), "rb") as _f:
             STATIC_FILES["/static/" + _name] = (_f.read(), _type)
 # Well-known files crawlers look for at the site root (robots.txt, and
-# llms.txt per https://llmstxt.org).
-for _name in ("robots.txt", "llms.txt"):
+# llms.txt per https://llmstxt.org), and the icons browsers request there
+# whatever the page links (static/ icons come from scripts/make_pixel_art.py).
+for _name in ("robots.txt", "llms.txt", "favicon.ico", "apple-touch-icon.png"):
     STATIC_FILES["/" + _name] = STATIC_FILES["/static/" + _name]
+STATIC_FILES["/apple-touch-icon-precomposed.png"] = STATIC_FILES["/static/apple-touch-icon.png"]
 
 
 def _static_url(name):
