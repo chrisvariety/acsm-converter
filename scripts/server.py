@@ -1747,9 +1747,25 @@ class ConvertHandler(BaseHTTPRequestHandler):
         output_filename = None
         for line in result.stdout.splitlines():
             _, marker, name = line.partition("Created ")
-            if marker and name.lower().endswith((".epub", ".pdf")):
+            if (marker and name.lower().endswith((".epub", ".pdf"))
+                    and os.path.isfile(os.path.join(work_dir, name))):
                 output_filename = name
                 break
+        if not output_filename:
+            # The title can contain newlines too (a `dc:title` of
+            # "\n   Some Title\n  " is real), and acsmdownloader keeps them
+            # in the file name, so the line-by-line match above never sees
+            # name and extension together. Rather than parse stdout harder,
+            # ask the filesystem: work_dir is this request's own mkdtemp, and
+            # besides the book it only holds input.acsm and the adept/ and
+            # meta/ directories, so a lone .epub/.pdf file is the book.
+            books = [name for name in os.listdir(work_dir)
+                     if name.lower().endswith((".epub", ".pdf"))
+                     and os.path.isfile(os.path.join(work_dir, name))]
+            if len(books) == 1:
+                output_filename = books[0]
+                print(f"{tag} output filename not in stdout; found "
+                      f"{output_filename!r} in work dir", flush=True)
 
         if not output_filename:
             self._log_error(tag, "acsmdownloader", "no_output_filename", False)
@@ -1778,7 +1794,14 @@ class ConvertHandler(BaseHTTPRequestHandler):
             })
             return False
 
-        decrypted_path = os.path.join(work_dir, "decrypted_" + output_filename)
+        # Not "decrypted_" + output_filename: a title near the 255-byte
+        # NAME_MAX limit fits as the download but not with a prefix, and
+        # adept_remove fails with "Unable to create". The user-facing name is
+        # `download_name`, so this one can be anything. Its own directory, so
+        # it can never be the input (a book titled "book" is just as real).
+        ext = ".pdf" if output_filename.lower().endswith(".pdf") else ".epub"
+        os.makedirs(os.path.join(work_dir, "decrypted"), exist_ok=True)
+        decrypted_path = os.path.join(work_dir, "decrypted", "book" + ext)
         enc_size = os.path.getsize(encrypted_path)
         print(f"{tag} downloaded {output_filename!r} ({enc_size} bytes); removing DRM",
               flush=True)
