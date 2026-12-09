@@ -2,12 +2,12 @@
 // runPdfWorker() in convert.js with {file, key, module, wasm}; answers
 // {ok: true, pdf: Uint8Array} or {ok: false, code}.
 //
-// The work is done by pdf_decrypt.wasm (wasm/pdf_decrypt.cpp): libgourou's own
+// The work is done by pdf_decrypt.wasm (vendor/libgourou/wasm/pdf_decrypt.cpp): libgourou's own
 // PDF code, the same the server runs. One worker per book, so every book
 // starts with a fresh heap and everything is freed when the page terminates
 // the worker.
 
-// Result codes of pdf_decrypt(), from wasm/pdf_decrypt.cpp.
+// Result codes of pdf_decrypt(), from vendor/libgourou/wasm/pdf_decrypt.cpp.
 const CODES = { 1: "bad_key", 2: "not_adept", 3: "unsupported", 4: "failed" };
 
 self.onmessage = async (e) => {

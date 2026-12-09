@@ -23,14 +23,13 @@ RUN cd /usr/src/libgourou/lib/updfparser \
   && cd /usr/src/libgourou \
   && make BUILD_STATIC=1 STATIC_UTILS=1
 
-# The browser-side PDF step: the same vendor/libgourou/src/pdf_ebx.cpp the
-# server binaries are built from above, compiled to WebAssembly on top of
-# uPDFParser alone. See wasm/pdf_decrypt.cpp.
+# The browser-side PDF step: the same src/pdf_ebx.cpp the server binaries
+# are built from above, compiled to WebAssembly on top of uPDFParser alone.
+# See vendor/libgourou/wasm/pdf_decrypt.cpp.
 FROM emscripten/emsdk:7.0.0 AS wasm
 
-WORKDIR /usr/src
-COPY vendor/libgourou vendor/libgourou
-COPY wasm wasm
+WORKDIR /usr/src/libgourou
+COPY vendor/libgourou .
 RUN sh wasm/build.sh /out
 
 FROM ubuntu:jammy
