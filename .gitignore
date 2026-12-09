@@ -5,6 +5,9 @@ Adobe-Digital-Editions/
 .adobe-digital-editions/
 .adept/
 
+# patched libgourou lives only on the build machine, see vendor/README.md
+vendor/libgourou/
+
 # ignore data files
 *.acsm
 *.pdf

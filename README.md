@@ -26,6 +26,7 @@ If you are a developer and want to run this yourself, you'll need:
 
 1. A Postgres database
 2. Somewhere to host a Docker container (e.g. [Fly.io](https://fly.io/))
+3. A copy of libgourou at `vendor/libgourou`. It isn't included in this repository; see [vendor/README.md](vendor/README.md) for the version and patches the build expects.
 
 Set up the database first (any Postgres will do: Neon, Supabase, Fly, one on your laptop...):
 
