@@ -4,7 +4,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! The two most useful things you can include are the **log** and the **ACSM file**. Without them it's usually impossible to tell what went wrong.
+        Thanks for reporting! The most useful thing you can include is the **log** from the converter page. Without it it's usually impossible to tell what went wrong.
+
+        Please don't attach your ACSM file: issues are public, and it's tied to your purchase or loan.
 
   - type: textarea
     id: what-happened
@@ -24,15 +26,3 @@ body:
       render: text
     validations:
       required: true
-
-  - type: textarea
-    id: acsm
-    attributes:
-      label: ACSM file
-      description: |
-        GitHub won't accept `.acsm` attachments, so rename the file to add `.txt` at the end (e.g. `MyBook.acsm.txt`), then drag it into this box.
-
-        Note: issues are public. An ACSM is tied to your purchase or loan, but most expire within minutes to hours of downloading, so attaching an expired or failed one is generally fine.
-      placeholder: Drag your MyBook.acsm.txt file here
-    validations:
-      required: false

@@ -402,7 +402,8 @@ def claim_cached_creds(cache_key, creds):
                     ),
                 )
                 if cur.fetchone():
-                    print(f"[creds] cached credentials for {cache_key}", flush=True)
+                    print(f"[creds] cached credentials for key={_key_hash(cache_key)}",
+                          flush=True)
                     return creds
                 # Lost the race. ON CONFLICT DO NOTHING waits on the concurrent
                 # inserter's transaction before reporting the conflict, and
@@ -416,7 +417,7 @@ def claim_cached_creds(cache_key, creds):
                 row = cur.fetchone()
         if not row:
             return creds  # row disappeared between statements; ours will do
-        print(f"[creds] lost the activation race for {cache_key}; "
+        print(f"[creds] lost the activation race for key={_key_hash(cache_key)}; "
               "fulfilling with the cached device instead", flush=True)
         return dict(zip(CRED_FILES, (bytes(col) for col in row)))
     except Exception as e:
@@ -525,28 +526,17 @@ def delete_pending_fulfillment(token):
 
 
 def record_conversion(filename, size_bytes, manual):
-    """Count one delivered book. Best-effort: never fails a conversion.
+    """Log one delivered book as a `[done]` line.
 
-    Also logs a `[done]` line, the success counterpart of `log_error`'s
-    `[error]` line, so a log backend can compute error rates without the
-    database. Same rule as the table: nothing identifying the book or reader.
+    The success counterpart of `log_error`'s `[error]` line: the log shipper
+    sends both to Axiom, which is where conversion counts and error rates
+    live. It carries the format, size, and whether the book came through the
+    browser-assisted download.
     """
     ext = os.path.splitext(filename)[1].lower()
     fmt = {".epub": "epub", ".pdf": "pdf"}.get(ext, "other")
     print(f"[done] format={fmt} size={size_bytes} manual={str(manual).lower()}",
           flush=True)
-    if not _caching_enabled():
-        return
-    try:
-        with closing(psycopg2.connect(DATABASE_URL, connect_timeout=3)) as conn:
-            with conn, conn.cursor() as cur:
-                cur.execute(
-                    "INSERT INTO conversions (format, size_bytes, manual) "
-                    "VALUES (%s, %s, %s)",
-                    (fmt, size_bytes, manual),
-                )
-    except Exception as e:
-        print(f"[stats] record failed: {e}", flush=True)
 
 
 def _fulfillment_download_url(fulfillment_xml):
@@ -567,12 +557,12 @@ def _fulfillment_path(work_dir):
 def log_download_url(work_dir, result):
     """One line per book download the provider's Fulfill step approved.
 
-    Format: `[download] result=ok url=https://host/path`, with `result` set to
+    Format: `[download] result=ok url=https://host`, with `result` set to
     the error code (as in `[error]`) when the download fails. Lets us compare
-    URLs that work with ones that don't (e.g. OverDrive CDN 404s), since
-    libgourou only prints the URL on failure. The query string is dropped: some
-    providers sign it, and the path is enough to spot a pattern. Nothing is
-    logged when Fulfill itself failed, as there's no URL yet.
+    hosts that work with ones that don't (e.g. OverDrive CDN 404s), since
+    libgourou only prints the URL on failure. The host is enough to group
+    results by provider. Nothing is logged when Fulfill itself failed, as
+    there's no URL yet.
     """
     try:
         with open(_fulfillment_path(work_dir), "rb") as f:
@@ -585,8 +575,7 @@ def log_download_url(work_dir, result):
     host = parts.hostname or ""
     if parts.port:
         host += f":{parts.port}"
-    print(f"[download] result={result} url={parts.scheme}://{host}{parts.path}",
-          flush=True)
+    print(f"[download] result={result} url={parts.scheme}://{host}", flush=True)
 
 
 def _provider_name(url):
@@ -1272,7 +1261,25 @@ def _error_context(cache_key):
     alerts can count distinct people rather than retries. Hashed because the
     raw key is a transaction ID or Adobe userId.
     """
-    return f" key={hashlib.sha256(cache_key.encode()).hexdigest()[:12]}"
+    return f" key={_key_hash(cache_key)}"
+
+
+def _key_hash(key):
+    """A cache key as logged: a short, stable hash, the same one `[error]`
+    lines carry as `key=`, so a request's log lines can be matched up."""
+    return hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+def _logged_request_line(line):
+    """An access-log request line as logged: method, path and HTTP version,
+    with the path reduced to its route (`/finish`, `/download/`, ...)."""
+    parts = line.split(" ")
+    if len(parts) == 3:
+        target = parts[1].partition("?")[0]
+        if target.startswith("/download/"):
+            target = "/download/"
+        parts[1] = target
+    return " ".join(parts)
 
 
 def _download_name(filename):
@@ -1296,6 +1303,12 @@ def _download_name(filename):
 class ConvertHandler(BaseHTTPRequestHandler):
     # Appended to this request's `[error]` lines once its ACSM is parsed.
     _error_ctx = ""
+
+    def log_message(self, format, *args):
+        """The access log, with request lines as _logged_request_line gives them."""
+        if format == '"%s" %s %s' and args:  # log_request's request line
+            args = (_logged_request_line(str(args[0])),) + args[1:]
+        super().log_message(format, *args)
 
     def _log_error(self, tag, command, code, known, returncode=None):
         log_error(tag, command, code, known, returncode, self._error_ctx)
@@ -1764,8 +1777,8 @@ class ConvertHandler(BaseHTTPRequestHandler):
                      and os.path.isfile(os.path.join(work_dir, name))]
             if len(books) == 1:
                 output_filename = books[0]
-                print(f"{tag} output filename not in stdout; found "
-                      f"{output_filename!r} in work dir", flush=True)
+                print(f"{tag} output filename not in stdout; "
+                      "found the book in the work dir", flush=True)
 
         if not output_filename:
             self._log_error(tag, "acsmdownloader", "no_output_filename", False)
@@ -1783,8 +1796,8 @@ class ConvertHandler(BaseHTTPRequestHandler):
             # Stop here: passing a missing path to adept_remove reports
             # "Invalid zip file <output>" instead, which sends anyone
             # reading the log after the wrong file entirely.
-            print(f"{tag} ERROR: parsed {output_filename!r} but no such file "
-                  f"in {work_dir}: {os.listdir(work_dir)}", flush=True)
+            print(f"{tag} ERROR: parsed an output filename but no such file "
+                  f"in the work dir ({len(os.listdir(work_dir))} entries)", flush=True)
             self._log_error(tag, "acsmdownloader", "output_file_missing", False)
             self._send_event({
                 "type": "error",
@@ -1794,16 +1807,20 @@ class ConvertHandler(BaseHTTPRequestHandler):
             })
             return False
 
-        # Not "decrypted_" + output_filename: a title near the 255-byte
-        # NAME_MAX limit fits as the download but not with a prefix, and
-        # adept_remove fails with "Unable to create". The user-facing name is
-        # `download_name`, so this one can be anything. Its own directory, so
-        # it can never be the input (a book titled "book" is just as real).
+        # From here on both files have fixed, short names: `encrypted.<ext>`
+        # for the download and `decrypted/book.<ext>` for the result. Short
+        # names stay well inside the 255-byte file name limit, the separate
+        # directory keeps the result from ever overwriting the input, and the
+        # logged adept_remove command looks the same for every book. The name
+        # the user sees is `download_name`, chosen separately.
         ext = ".pdf" if output_filename.lower().endswith(".pdf") else ".epub"
         os.makedirs(os.path.join(work_dir, "decrypted"), exist_ok=True)
         decrypted_path = os.path.join(work_dir, "decrypted", "book" + ext)
+        fixed_path = os.path.join(work_dir, "encrypted" + ext)
+        os.replace(encrypted_path, fixed_path)
+        encrypted_path = fixed_path
         enc_size = os.path.getsize(encrypted_path)
-        print(f"{tag} downloaded {output_filename!r} ({enc_size} bytes); removing DRM",
+        print(f"{tag} downloaded {ext[1:]} ({enc_size} bytes); removing DRM",
               flush=True)
 
         with _decrypt_gate.hold(on_wait=self._queue_notice("decrypt")):
@@ -1822,8 +1839,7 @@ class ConvertHandler(BaseHTTPRequestHandler):
         )
         download_name = _download_name(output_filename)
         out_size = os.path.getsize(decrypted_path)
-        print(f"{tag} Success! Returning {download_name!r} "
-              f"(on disk {output_filename!r}, {out_size} bytes)", flush=True)
+        print(f"{tag} Success! Returning {ext[1:]} ({out_size} bytes)", flush=True)
         self._send_file_result(download_name, content_type, decrypted_path)
         record_conversion(output_filename, out_size, manual=(tag == "[finish]"))
         return True
@@ -1963,7 +1979,7 @@ class ConvertHandler(BaseHTTPRequestHandler):
         `legacy_key` (see _cache_key) is only ever read, never written, so it
         needs no lock: nothing new is cached under it any more.
         """
-        print(f"[convert] cache_key={cache_key!r} (from {key_kind}) "
+        print(f"[convert] key={_key_hash(cache_key)} (from {key_kind}) "
               f"caching={_caching_enabled()}", flush=True)
         with _credential_lock(cache_key):
             hit_key = cache_key
@@ -1975,7 +1991,8 @@ class ConvertHandler(BaseHTTPRequestHandler):
                 cached = load_cached_creds(cache_key)
                 hit_key = cache_key
             if cached:
-                print(f"[convert] credential cache HIT for {hit_key}", flush=True)
+                print(f"[convert] credential cache HIT for key={_key_hash(hit_key)}",
+                      flush=True)
                 self._send_event({"type": "status", "stage": "hydrate",
                                   "message": "Loading cached credentials"})
                 os.makedirs(adept_dir, exist_ok=True)
@@ -1984,7 +2001,7 @@ class ConvertHandler(BaseHTTPRequestHandler):
                         f.write(data)
                 return
 
-            print(f"[convert] credential cache MISS for {cache_key}; "
+            print(f"[convert] credential cache MISS for key={_key_hash(cache_key)}; "
                   "activating a new anonymous device", flush=True)
             self._send_event({"type": "status", "stage": "activate",
                               "message": "Activating anonymous Adept account"})
@@ -2050,8 +2067,10 @@ class ConvertHandler(BaseHTTPRequestHandler):
         rc = proc.returncode
         print(f"[run] {label} exited rc={rc} in {elapsed:.1f}s "
               f"(stdout={len(stdout)}b stderr={len(stderr)}b)", flush=True)
-        self._log_output(label, stdout, stderr)
         if rc != 0:
+            # Output is logged for failures, where it holds the error. On
+            # success it's progress lines.
+            self._log_output(label, stdout, stderr)
             raise subprocess.CalledProcessError(rc, cmd, output=stdout, stderr=stderr)
         return subprocess.CompletedProcess(cmd, rc, stdout, stderr)
 

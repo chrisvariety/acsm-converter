@@ -325,7 +325,7 @@ function showLogControls(status, showSupport, eventLog) {
     const support = document.createElement("p");
     support.className = "support";
     support.innerHTML =
-      'Still stuck? Did you read the error message and try again after a few minutes? <a href="https://github.com/chrisvariety/acsm-converter/issues/new?template=conversion-problem.yml" target="_blank" rel="noopener">Open an issue on GitHub</a> for support, and include the log below and your ACSM file.';
+      'Still stuck? Did you read the error message and try again after a few minutes? <a href="https://github.com/chrisvariety/acsm-converter/issues/new?template=conversion-problem.yml" target="_blank" rel="noopener">Open an issue on GitHub</a> for support, and include the log below.';
     controls.appendChild(support);
   }
 
