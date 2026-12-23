@@ -1,0 +1,66 @@
+/* Snow day: seasonal decoration, loaded after style.css by base.html.
+   Everything here is decoration on top of the normal page, so removing the
+   <link> removes all of it. */
+
+/* Sky, with snowbanks along the bottom of the page. */
+html {
+  min-height: 100%;
+  background: #c4def0 url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 200' preserveAspectRatio='none'><path d='M0 80C220 30 420 90 640 72S1060 20 1280 64V200H0Z' fill='%23e6f1f9'/><path d='M0 118C180 90 360 136 620 130S1020 140 1280 106V200H0Z' fill='%23fff'/><path d='M0 174C260 156 520 186 800 174S1160 166 1280 176V200H0Z' fill='%23f1f7fb'/></svg>") center bottom / max(100%, 900px) 200px no-repeat;
+}
+body { padding-bottom: 230px; }
+
+/* Falling snow, two layers at different speeds, behind the content. Each layer
+   is one tile taller than the window and slides down by exactly one tile, so
+   the loop has no visible seam. */
+html::before, html::after { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; pointer-events: none; }
+html::before {
+  top: -600px;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600' fill='%23fff'><circle cx='42' cy='70' r='2.2'/><circle cx='188' cy='22' r='1.7'/><circle cx='331' cy='118' r='2.4'/><circle cx='505' cy='61' r='1.8'/><circle cx='112' cy='214' r='1.6'/><circle cx='438' cy='246' r='2.1'/><circle cx='566' cy='318' r='1.6'/><circle cx='251' cy='337' r='1.9'/><circle cx='64' cy='402' r='2.3'/><circle cx='389' cy='441' r='1.7'/><circle cx='172' cy='512' r='2'/><circle cx='527' cy='547' r='2.2'/></svg>");
+}
+html::after {
+  top: -740px;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='740' height='740' fill='%23fff'><circle cx='96' cy='131' r='3.1'/><circle cx='402' cy='48' r='2.8'/><circle cx='655' cy='203' r='3.3'/><circle cx='268' cy='326' r='2.9'/><circle cx='519' cy='431' r='3.2'/><circle cx='37' cy='548' r='2.8'/><circle cx='334' cy='655' r='3.1'/><circle cx='688' cy='619' r='2.7'/></svg>");
+}
+@media (prefers-reduced-motion: no-preference) {
+  html::before { animation: snow-far 40s linear infinite; }
+  html::after { animation: snow-near 32s linear infinite; }
+}
+@keyframes snow-far { to { transform: translateY(600px); } }
+@keyframes snow-near { to { transform: translateY(740px); } }
+
+/* Snow settled on the logo; same viewBox and size as .logo-mark. */
+.logo-mark { fill: #fff; }
+h1 a { position: relative; }
+h1 a::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 1.2em; height: 1.05em; transform: translateY(-50%);
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='4 6 24 21'><path d='M4.3 9C4 6.5 7 6.2 10 6.7 13 7 15 8 16 9 17.5 7.6 20 6.6 23 6.4 26 6.2 28 6.6 27.7 9 27 10.4 25.5 9 24 9.3 22 9.6 21.5 11 20 10.7 18.5 10.4 17.5 11.6 16 11.8 14.5 11.6 13.5 10 12 10.2 10.5 10.6 9.5 9.2 8 9.3 6.5 9.4 5 10.5 4.3 9Z' fill='%23fff'/></svg>") center / 100% 100% no-repeat;
+}
+
+/* ...on the step numbers... */
+.step-num { position: relative; }
+.steps .step-num::before {
+  content: ""; position: absolute; left: -4px; top: -6px; width: 40px; height: 18px;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 18'><path d='M2 13C2 5 11 1 20 1S38 5 38 13C36 16 33 15 31 12 29 9 27 11 24 11 21 11 20 8 17 9 14 10 13 15 10 14 7 13 6 11 5 13 4 15 2 15 2 13Z' fill='%23fff'/></svg>") center / 100% 100% no-repeat;
+}
+
+/* ...and on the Convert button, where a robin has landed. */
+form button { position: relative; }
+form button::before, form button::after { content: ""; position: absolute; pointer-events: none; }
+form button::before {
+  left: -4px; right: -4px; top: -9px; height: 16px;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20' preserveAspectRatio='none'><path d='M1 12C1 5 8 4 14 4 30 1 40 3 55 2 75 1 92 2 98 4 106 5 109 8 109 12 108 17 103 17 101 13 98 9 95 10 91 10 86 10 85 17 80 16 75 15 77 9 70 9 60 9 50 11 44 10 38 9 38 14 33 14 28 14 29 9 22 9 15 9 13 13 9 14 5 15 1 16 1 12Z' fill='%23fff'/></svg>") center / 100% 100% no-repeat;
+}
+form button::after {
+  right: 12px; top: -42px; width: 48px; height: 40px;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'><path d='M20 31V39M25 31V39' stroke='%234e3b30' stroke-width='1.6'/><path d='M8 14C8 6 15 3 21 4 29 5 33 12 37 17L47 21 36 25C33 31 26 33 20 32 11 31 7 22 8 14Z' fill='%237a5f4e'/><path d='M8 13C8 7 12 6 15 9 20 14 21 22 17 31.5 10 29 7 21 8 13Z' fill='%23d8452b'/><path d='M17 31.5C20 26 26 26 31 30 27 33 21 33 17 31.5Z' fill='%23f4ece2'/><path d='M22 14C28 14 34 18 38 21 31 26 23 24 22 14Z' fill='%2354402f'/><circle cx='15' cy='9.5' r='1.6' fill='%231a1a1a'/><path d='M9 9.5L3 12 9 13Z' fill='%233a2d24'/></svg>") center / 100% 100% no-repeat;
+}
+/* On very narrow screens the button wraps below the file picker; leave the
+   robin room to stand. */
+form { row-gap: 2.75rem; }
+
+/* Lines and colors that were picked for a white page. */
+.features, .footer { border-top: 3px solid #fff; }
+.subtitle, .feature p, #status { color: #26303a; }
+.step-desc { color: #2c3742; }
+.footer a { color: #44566a; }
+.error { color: #a00000; }
