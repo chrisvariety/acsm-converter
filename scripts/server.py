@@ -1332,7 +1332,11 @@ class ConvertHandler(BaseHTTPRequestHandler):
             else:
                 self._json_response(200, {"status": "ok"})
             return
+        # no-store: during a blue-green deploy the old machine can be asked for
+        # a static file only the new one has, and Cloudflare would otherwise
+        # keep serving that 404 for hours.
         self.send_response(404)
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
 
     def _download_page(self, token):
